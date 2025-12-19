@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem;">🤖 ML Аналитика и прогнозирование</h1>
+
+<!-- Прогноз -->
+<div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+    <h2 style="margin-bottom: 1.5rem;">📈 Прогноз расходов</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 8px;">
+            <h3 style="font-size: 2.5rem; margin-bottom: 0.5rem;">{{ prediction.prediction|floatformat:2 }} ₽</h3>
+            <p style="opacity: 0.9;">Прогноз на след. месяц</p>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 8px;">
+            <h3 style="font-size: 2rem; margin-bottom: 0.5rem;">{{ prediction.current_average|floatformat:2 }} ₽</h3>
+            <p style="opacity: 0.9;">Средний расход</p>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 8px;">
+            <h3 style="font-size: 2rem; margin-bottom: 0.5rem;">{{ prediction.trend_percent|floatformat:1 }}%</h3>
+            <p style="opacity: 0.9;">Тренд</p>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 8px;">
+            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; text-transform: uppercase;">{{ prediction.confidence }}</h3>
+            <p style="opacity: 0.9;">Уверенность модели</p>
+        </div>
+    </div>
+    <div style="padding: 1.5rem; background: rgba(255,255,255,0.15); border-radius: 8px; border-left: 4px solid white;">
+        <h3 style="margin-bottom: 0.5rem;">💡 Рекомендация AI</h3>
+        <p style="margin: 0; font-size: 1.1rem;">{{ prediction.recommendation }}</p>
+    </div>
+</div>
+
+<!-- График расходов -->
+<div class="card">
+    <h2 style="margin-bottom: 1.5rem;">📊 Динамика расходов (последние 6 месяцев)</h2>
+    <canvas id="expenseChart" style="max-height: 400px;"></canvas>
+</div>
+
+<!-- Аномалии -->
+{% if anomalies %}
+<div class="card">
+    <h2 style="margin-bottom: 1.5rem;">⚠️ Выявленные аномалии</h2>
+    <p style="margin-bottom: 1rem; color: #718096;">ML модель обнаружила необычные подписки:</p>
+    {% for anomaly in anomalies %}
+    <div style="margin-bottom: 1rem; padding: 1rem; background: #fff5f5; border-left: 4px solid #e53e3e; border-radius: 5px;">
+        <strong>{{ anomaly.subscription.name }}</strong> - {{ anomaly.monthly_cost|floatformat:2 }} ₽/месяц
+        <p style="margin: 0.5rem 0 0 0; color: #718096;">{{ anomaly.reason }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Предложения по оптимизации -->
+{% if suggestions %}
+<div class="card">
+    <h2 style="margin-bottom: 1.5rem;">💰 Предложения по оптимизации</h2>
+    {% for suggestion in suggestions %}
+    <div style="margin-bottom: 1rem; padding: 1rem; background: #f0f4ff; border-left: 4px solid #667eea; border-radius: 5px;">
+        {% if suggestion.type == 'duplicate' %}
+            <strong>Возможные дубликаты в категории "{{ suggestion.category }}"</strong>
+            <p style="margin: 0.5rem 0 0 0; color: #718096;">{{ suggestion.message }}</p>
+            <p style="margin: 0.5rem 0 0 0; color: #e53e3e; font-weight: 600;">Потенциальная экономия: {{ suggestion.total_cost|floatformat:2 }} ₽/месяц</p>
+        {% elif suggestion.type == 'old' %}
+            <strong>Старая подписка: {{ suggestion.subscription.name }}</strong>
+            <p style="margin: 0.5rem 0 0 0; color: #718096;">{{ suggestion.message }}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+    <h2 style="margin-bottom: 1rem;">ℹ️ О ML модели</h2>
+    <p style="margin-bottom: 1rem;">Система использует алгоритмы машинного обучения на базе TensorFlow для:</p>
+    <ul style="padding-left: 2rem; line-height: 2;">
+        <li>Прогнозирования будущих расходов на основе исторических данных</li>
+        <li>Выявления аномальных подписок (статистический анализ)</li>
+        <li>Определения трендов в ваших расходах</li>
+        <li>Генерации персонализированных рекомендаций</li>
+    </ul>
+    <p style="margin-top: 1rem; color: #718096; font-style: italic;">Точность прогнозов улучшается с увеличением количества данных.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('expenseChart');
+const monthlyData = {{ monthly_stats_json|safe }};
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: monthlyData.map(d => d.month),
+        datasets: [{
+            label: 'Расходы (₽)',
+            data: monthlyData.map(d => d.total),
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top',
+            },
+            title: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value + ' ₽';
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 4rem auto; text-align: center;">
+    <h2 style="margin-bottom: 1.5rem;">👋 Выход из системы</h2>
+    <p style="margin-bottom: 2rem; font-size: 1.1rem;">Вы уверены, что хотите выйти?</p>
+    <form method="post" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Да, выйти</button>
+        <a href="{% url 'dashboard' %}" class="btn" style="background: #718096;">Отмена</a>
+    </form>
+</div>
+{% endblock %}
+"""
